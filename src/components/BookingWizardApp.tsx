@@ -1180,8 +1180,6 @@ export function BookingWizardApp() {
       },
     };
 
-    console.log('[VIYOND Create Booking] Request payload sent to /api/n8n/create-booking:', bookingPayload);
-
     try {
       const res = await fetch('/api/n8n/create-booking', {
         method: 'POST',
@@ -1190,7 +1188,6 @@ export function BookingWizardApp() {
       });
 
       const data = await res.json();
-      console.log('[VIYOND Create Booking] Response received:', data);
 
       // IF Node (OpenAI Vision OCR Clarity Check): Handle error_blur without wiping form data
       if (res.status === 422 || data.status === 'error_blur') {
@@ -1291,7 +1288,7 @@ export function BookingWizardApp() {
       // 4. Setelah sukses, panggil ulang fetch inventory supaya kartu motor langsung berubah
       await fetchLiveInventory();
     } catch (err) {
-      console.error('[VIYOND Create Booking] Submission exception:', err);
+      console.error('[VIYOND Create Booking] Submission exception.');
       const errMsg = err instanceof Error ? err.message : 'Network error submitting booking to n8n';
       setBookingSubmissionError(errMsg);
       setBookingFeedbackError(errMsg);
