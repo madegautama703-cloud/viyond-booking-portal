@@ -1,10 +1,11 @@
 {
   "name": "viyond-smart-web-booking-engine",
   "version": "1.0.0",
-  "description": "<div align=\"center\"> <img width=\"1200\" height=\"475\" alt=\"GHBanner\" src=\"https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6\" /> </div>",
+  "description": "Portal sewa motor Bali dengan tarif dari data armada, pengecekan dokumen dan pengiriman pesanan ke n8n.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",

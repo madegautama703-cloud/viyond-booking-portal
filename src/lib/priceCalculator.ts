@@ -1,4 +1,4 @@
-import { VehicleCategory, DeliveryZone } from '@/config/siteConfig';
+import type { VehicleCategory, DeliveryZone } from '@/config/siteConfig';
 
 export interface PriceBreakdown {
   days: number;
@@ -53,7 +53,10 @@ export function calculateLivePrice(
     const rawWeeklyPlusDays = weeks * vehicle.weeklyPrice + remDays * vehicle.dailyPrice;
     // Cap at monthly price if cheaper
     rentalSubtotal = Math.min(rawWeeklyPlusDays, vehicle.monthlyPrice);
-    if (remDays === 0) {
+    if (rawWeeklyPlusDays > rentalSubtotal) {
+      tierLabelEn = `Monthly Cap: Rp ${rentalSubtotal / 1000}k`;
+      tierLabelId = `Batas Tarif Bulanan: Rp ${rentalSubtotal / 1000}rb`;
+    } else if (remDays === 0) {
       tierLabelEn = `Weekly Tier: Rp ${(weeks * vehicle.weeklyPrice) / 1000}k`;
       tierLabelId = `Paket Mingguan: Rp ${(weeks * vehicle.weeklyPrice) / 1000}rb`;
     } else {

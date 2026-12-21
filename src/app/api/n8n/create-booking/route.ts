@@ -10,31 +10,13 @@ function getN8nBaseUrl(): string {
   return raw.endsWith('/webhook') ? raw : `${raw}/webhook`;
 }
 
-function formatFetchError(err: unknown): { message: string; cause?: string } {
-  const message = err instanceof Error ? err.message : String(err);
-  let cause: string | undefined;
-  if (err instanceof Error && 'cause' in err && err.cause) {
-    if (err.cause instanceof Error) {
-      const code = (err.cause as { code?: string }).code;
-      cause = code ? `${err.cause.message} (${code})` : err.cause.message;
-    } else {
-      cause = String(err.cause);
-    }
-  }
-  return {
-    message: cause ? `${message} (cause: ${cause})` : message,
-    cause,
-  };
-}
-
 export async function POST(req: NextRequest) {
   const startTime = performance.now();
   let payload: Record<string, any> = {};
 
   try {
     payload = await req.json();
-  } catch (err) {
-    console.error('[API /api/n8n/create-booking] Failed to parse request JSON:', err);
+  } catch {
     return NextResponse.json(
       { success: false, message: 'Invalid JSON request payload' },
       { status: 400 }
@@ -123,11 +105,6 @@ export async function POST(req: NextRequest) {
 
   const targetWebhookUrl = `${getN8nBaseUrl()}/web-booking-kyc`;
 
-  // Log incoming booking request in console
-  console.log('[API /api/n8n/create-booking] === INCOMING BOOKING REQUEST ===');
-  console.log('[API /api/n8n/create-booking] Target n8n Webhook:', targetWebhookUrl);
-  console.log('[API /api/n8n/create-booking] Payload:', JSON.stringify(payload, null, 2));
-
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
@@ -160,10 +137,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    console.log('[API /api/n8n/create-booking] === N8N WEBHOOK RESPONSE ===');
     console.log('[API /api/n8n/create-booking] Latency:', `${elapsedMs}ms`);
     console.log('[API /api/n8n/create-booking] Status:', n8nResponse.status);
-    console.log('[API /api/n8n/create-booking] Data:', JSON.stringify(responseData, null, 2));
 
     if (n8nResponse.ok) {
       if (isOnline) {
@@ -198,55 +173,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(responseData, { status: 422 });
     }
 
-    // Return 502 Bad Gateway with original n8n error details (no mock/dummy fallback)
-    const n8nErrorMessage =
-      responseData?.message ||
-      responseData?.error ||
-      rawText ||
-      `n8n webhook responded with HTTP ${n8nResponse.status}`;
-
-    console.error('[API /api/n8n/create-booking] n8n webhook returned error:', n8nResponse.status, n8nErrorMessage);
-
+    console.error('[create-booking] Upstream HTTP status:', n8nResponse.status);
     return NextResponse.json(
       {
         success: false,
         status: 'bad_gateway',
-        message: `n8n webhook error (HTTP ${n8nResponse.status}): ${n8nErrorMessage}`,
-        error: n8nErrorMessage,
+        message: 'Booking service could not process the request.',
         upstreamStatus: n8nResponse.status,
-        upstreamResponse: responseData,
-        webhookUrl: targetWebhookUrl,
       },
-      {
-        status: 502,
-        headers: {
-          'Cache-Control': 'no-store, no-cache, must-revalidate',
-        },
-      }
+      { status: 502, headers: { 'Cache-Control': 'no-store' } }
     );
-  } catch (err) {
-    const { message: detailedError, cause } = formatFetchError(err);
-    console.error(
-      '[API /api/n8n/create-booking] Failed to reach n8n webhook:',
-      targetWebhookUrl,
-      detailedError
-    );
-
+  } catch {
+    console.error('[create-booking] Booking service unavailable.');
     return NextResponse.json(
       {
         success: false,
         status: 'bad_gateway',
-        message: `Failed to reach n8n webhook (${targetWebhookUrl}): ${detailedError}`,
-        error: detailedError,
-        cause,
-        webhookUrl: targetWebhookUrl,
+        message: 'Booking service unavailable. Please try again later.',
       },
-      {
-        status: 502,
-        headers: {
-          'Cache-Control': 'no-store, no-cache, must-revalidate',
-        },
-      }
+      { status: 502, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 }

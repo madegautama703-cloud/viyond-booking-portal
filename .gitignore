@@ -5,3 +5,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+*.tsbuildinfo
+next-env.d.ts
+/brag-output*/
+/.agents/skills/brag/
